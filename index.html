@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شیکاری تۆڕی کۆمپیوتەر - IP | PORT | DNS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Arabic', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            overflow-x: hidden;
+        }
+        
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        
+        .neon-text {
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.5), 0 0 20px rgba(56, 189, 248, 0.3);
+        }
+        
+        .packet {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(45deg, #fbbf24, #f59e0b);
+            border-radius: 4px;
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.8);
+            transition: all 0.3s ease;
+        }
+        
+        .cable {
+            stroke-dasharray: 10;
+            animation: dash 1s linear infinite;
+        }
+        
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -20;
+            }
+        }
+        
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: .5; transform: scale(1.05); }
+        }
+        
+        .bit {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            margin: 2px;
+            border-radius: 4px;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+        
+        .bit-1 { background: #10b981; color: white; box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
+        .bit-0 { background: #ef4444; color: white; opacity: 0.7; }
+        
+        .server-glow {
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.5);
+        }
+        
+        .tab-active {
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            color: white;
+        }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .data-stream {
+            background: linear-gradient(90deg, transparent, #10b981, transparent);
+            height: 2px;
+            position: absolute;
+            animation: stream 2s linear infinite;
+        }
+        
+        @keyframes stream {
+            0% { transform: translateX(-100%); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateX(100%); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="text-white min-h-screen">
+
+    <!-- Header -->
+    <header class="relative overflow-hidden py-12 px-4">
+        <div class="absolute inset-0 opacity-20">
+            <div class="absolute top-0 left-0 w-96 h-96 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+            <div class="absolute top-0 right-0 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+        </div>
+        <div class="relative z-10 text-center max-w-4xl mx-auto">
+            <h1 class="text-5xl md:text-7xl font-black mb-4 neon-text bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500">
+                تۆڕی کۆمپیوتەر
+            </h1>
+            <p class="text-xl md:text-2xl text-gray-300 mb-8">فێربوونی IP، PORT، و DNS بە شێوەیەکی جوڵاوی گرافیکی</p>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="sticky top-0 z-50 px-4 mb-8">
+        <div class="glass-panel rounded-2xl p-2 max-w-4xl mx-auto flex flex-wrap gap-2 justify-center">
+            <button onclick="showSection('ip')" id="tab-ip" class="tab-active px-6 py-3 rounded-xl font-bold transition-all duration-300 hover:scale-105 flex items-center gap-2">
+                <span class="text-2xl">🌐</span>
+                <span>ناونیشانی IP</span>
+            </button>
+            <button onclick="showSection('port')" id="tab-port" class="px-6 py-3 rounded-xl font-bold transition-all duration-300 hover:scale-105 hover:bg-white/10 flex items-center gap-2">
+                <span class="text-2xl">🔌</span>
+                <span>پۆرت (PORT)</span>
+            </button>
+            <button onclick="showSection('dns')" id="tab-dns" class="px-6 py-3 rounded-xl font-bold transition-all duration-300 hover:scale-105 hover:bg-white/10 flex items-center gap-2">
+                <span class="text-2xl">🌍</span>
+                <span>DNS</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- IP Section -->
+    <section id="section-ip" class="max-w-6xl mx-auto px-4 pb-20">
+        <div class="grid md:grid-cols-2 gap-8">
+            <!-- IP Visualizer -->
+            <div class="glass-panel rounded-3xl p-8">
+                <h2 class="text-3xl font-bold mb-6 text-cyan-400">شیکاری IP Address</h2>
+                
+                <div class="mb-6">
+                    <label class="block text-sm text-gray-400 mb-2">ناونیشانی IP داخڵ بکە:</label>
+                    <div class="flex gap-2 mb-4">
+                        <input type="number" id="ip1" value="192" min="0" max="255" class="w-20 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-center text-xl font-mono focus:border-cyan-400 focus:outline-none transition-colors">
+                        <span class="text-2xl self-center">.</span>
+                        <input type="number" id="ip2" value="168" min="0" max="255" class="w-20 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-center text-xl font-mono focus:border-cyan-400 focus:outline-none transition-colors">
+                        <span class="text-2xl self-center">.</span>
+                        <input type="number" id="ip3" value="1" min="0" max="255" class="w-20 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-center text-xl font-mono focus:border-cyan-400 focus:outline-none transition-colors">
+                        <span class="text-2xl self-center">.</span>
+                        <input type="number" id="ip4" value="1" min="0" max="255" class="w-20 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-center text-xl font-mono focus:border-cyan-400 focus:outline-none transition-colors">
+                    </div>
+                    
+                    <label class="block text-sm text-gray-400 mb-2">Subnet Mask:</label>
+                    <select id="subnet" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-4 py-2 mb-6 focus:border-cyan-400 focus:outline-none" onchange="updateIPVisualization()">
+                        <option value="24">255.255.255.0 (/24)</option>
+                        <option value="16">255.255.0.0 (/16)</option>
+                        <option value="8">255.0.0.0 (/8)</option>
+                        <option value="30">255.255.255.252 (/30)</option>
+                    </select>
+                    
+                    <button onclick="updateIPVisualization()" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold py-3 rounded-xl transition-all transform hover:scale-105 shadow-lg shadow-cyan-500/30">
+                        شیکاری بکە
+                    </button>
+                </div>
+
+                <div id="ip-result" class="space-y-4 hidden">
+                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                        <h3 class="text-lg font-bold mb-3 text-yellow-400">بینینی Binary:</h3>
+                        <div id="binary-display" class="font-mono text-sm space-y-2"></div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                            <div class="text-sm text-gray-400">Network Address</div>
+                            <div id="network-addr" class="text-xl font-mono font-bold text-green-400"></div>
+                        </div>
+                        <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                            <div class="text-sm text-gray-400">Broadcast Address</div>
+                            <div id="broadcast-addr" class="text-xl font-mono font-bold text-red-400"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- IP Animation -->
+            <div class="glass-panel rounded-3xl p-8 relative overflow-hidden">
+                <h2 class="text-2xl font-bold mb-6 text-purple-400">چۆنیەتی گەیشتنی پاكێتەکان</h2>
+                
+                <div class="relative h-96 bg-slate-900/50 rounded-2xl overflow-hidden border border-slate-700" id="ip-animation-container">
+                    <!-- Network visualization -->
+                    <svg class="absolute inset-0 w-full h-full">
+                        <!-- Network lines -->
+                        <line x1="50%" y1="20%" x2="20%" y2="80%" stroke="#334155" stroke-width="2" class="cable" />
+                        <line x1="50%" y1="20%" x2="80%" y2="80%" stroke="#334155" stroke-width="2" class="cable" />
+                        <line x1="50%" y1="20%" x2="50%" y2="80%" stroke="#334155" stroke-width="2" class="cable" />
+                    </svg>
+                    
+                    <!-- Router -->
+                    <div class="absolute top-[20%] left-1/2 transform -translate-x-1/2 bg-slate-700 rounded-lg p-4 border-2 border-cyan-500 server-glow z-10">
+                        <div class="text-3xl text-center">🔄</div>
+                        <div class="text-xs text-center mt-1 font-mono">Router</div>
+                        <div class="text-xs text-center text-cyan-400" id="router-ip">192.168.1.1</div>
+                    </div>
+                    
+                    <!-- Devices -->
+                    <div class="absolute bottom-[10%] left-[20%] transform -translate-x-1/2 bg-slate-800 rounded-lg p-3 border border-slate-600 z-10 device-node" data-ip="192.168.1.10">
+                        <div class="text-2xl">💻</div>
+                        <div class="text-xs text-center mt-1 font-mono">PC-1</div>
+                        <div class="text-xs text-center text-gray-400">.10</div>
+                    </div>
+                    
+                    <div class="absolute bottom-[10%] left-[50%] transform -translate-x-1/2 bg-slate-800 rounded-lg p-3 border border-slate-600 z-10 device-node" data-ip="192.168.1.20">
+                        <div class="text-2xl">🖥️</div>
+                        <div class="text-xs text-center mt-1 font-mono">PC-2</div>
+                        <div class="text-xs text-center text-gray-400">.20</div>
+                    </div>
+                    
+                    <div class="absolute bottom-[10%] left-[80%] transform -translate-x-1/2 bg-slate-800 rounded-lg p-3 border border-slate-600 z-10 device-node" data-ip="192.168.1.30">
+                        <div class="text-2xl">📱</div>
+                        <div class="text-xs text-center mt-1 font-mono">Phone</div>
+                        <div class="text-xs text-center text-gray-400">.30</div>
+                    </div>
+                    
+                    <!-- Packet -->
+                    <div id="ip-packet" class="packet hidden">
+                        <div class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-yellow-500 text-black text-xs px-2 py-1 rounded whitespace-nowrap font-mono">
+                            <span id="packet-src">192.168.1.10</span> → <span id="packet-dst">192.168.1.20</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4 flex gap-2">
+                    <button onclick="animatePacket('local')" class="flex-1 bg-slate-700 hover:bg-slate-600 py-2 rounded-lg text-sm transition-colors">
+                        ناردن بۆ ناوخۆیی
+                    </button>
+                    <button onclick="animatePacket('external')" class="flex-1 bg-slate-700 hover:bg-slate-600 py-2 rounded-lg text-sm transition-colors">
+                        ناردن بۆ دەرەوە
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- IP Explanation Cards -->
+        <div class="grid md:grid-cols-3 gap-6 mt-8">
+            <div class="glass-panel rounded-2xl p-6 hover:transform hover:scale-105 transition-all duration-300">
+                <div class="text-4xl mb-4">🏠</div>
+                <h3 class="text-xl font-bold mb-2 text-cyan-400">ناونیشانی ناوخۆیی (Private)</h3>
+                <p class="text-gray-300 text-sm">ناونیشانەکانی وەک 192.168.x.x تەنها لە ناو تۆڕی ناوخۆیدا بەکاردێن و لە ئینتەرنێتدا نادۆزرێنەوە.</p>
+            </div>
+            <div class="glass-panel rounded-2xl p-6 hover:transform hover:scale-105 transition-all duration-300">
+                <div class="text-4xl mb-4">🌎</div>
+                <h3 class="text-xl font-bold mb-2 text-cyan-400">ناونیشانی گشتی (Public)</h3>
+                <p class="text-gray-300 text-sm">هەر ئامێرێک بە ئینتەرنێتەوە بەسترێت، ناونیشانی IPی تایبەتی خۆی هەیە کە لە ڕێگەی ISPەوە دەدرێت.</p>
+            </div>
+            <div class="glass-panel rounded-2xl p-6 hover:transform hover:scale-105 transition-all duration-300">
+                <div class="text-4xl mb-4">🎭</div>
+                <h3 class="text-xl font-bold mb-2 text-cyan-400">Subnet Mask</h3>
+                <p class="text-gray-300 text-sm">دیاری دەکات کام بەشی IP بۆ Networkە و کام بەشی بۆ Host. وەک 255.255.255.0 کە /24 دەبێت.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Port Section -->
+    <section id="section-port" class="max-w-6xl mx-auto px-4 pb-20 hidden">
+        <div class="grid md:grid-cols-2 gap-8">
+            <!-- Port Explainer -->
+            <div class="glass-panel rounded-3xl p-8">
+                <h2 class="text-3xl font-bold mb-6 text-orange-400">دەرگای پۆرت (Port)</h2>
+                <p class="text-gray-300 mb-6">
+                    پۆرتەکان وەک دەرگای ژوورەکانن لە خانوویەکدا (IP). هەر IP دەتوانێت چەندین پۆرت هەبێت (0-65535) بۆ جیاکردنەوەی پەیوەندییەکان.
+                </p>
+                
+                <div class="space-y-4">
+                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700 cursor-pointer hover:border-orange-400 transition-all" onclick="highlightPort(80)">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <div class="text-lg font-bold text-orange-400">Port 80</div>
+                                <div class="text-sm text-gray-400">HTTP - وێبگەڕی ئاسایی</div>
+                            </div>
+                            <div class="text-2xl">🌐</div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700 cursor-pointer hover:border-green-400 transition-all" onclick="highlightPort(443)">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <div class="text-lg font-bold text-green-400">Port 443</div>
+                                <div class="text-sm text-gray-400">HTTPS - وێبگەڕی پارێزراو</div>
+                            </div>
+                            <div class="text-2xl">🔒</div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700 cursor-pointer hover:border-blue-400 transition-all" onclick="highlightPort(21)">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <div class="text-lg font-bold text-blue-400">Port 21</div>
+                                <div class="text-sm text-gray-400">FTP - گواستنەوەی فایل</div>
+                            </div>
+                            <div class="text-2xl">📁</div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700 cursor-pointer hover:border-purple-400 transition-all" onclick="highlightPort(22)">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <div class="text-lg font-bold text-purple-400">Port 22</div>
+                                <div class="text-sm text-gray-400">SSH - کۆنترۆڵی دوورەوە</div>
+                            </div>
+                            <div class="text-2xl">💻</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Port Animation -->
+            <div class="glass-panel rounded-3xl p-8">
+                <h2 class="text-2xl font-bold mb-6 text-orange-400">شێوازی کارکردن</h2>
+                
+                <div class="relative h-96 bg-slate-900/50 rounded-2xl border border-slate-700 overflow-hidden p-6" id="port-visualization">
+                    <!-- Server Building -->
+                    <div class="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-48 bg-slate-700 rounded-lg border-2 border-orange-500 server-glow">
+                        <div class="text-center pt-2 text-xs font-bold text-orange-400">SERVER</div>
+                        <div class="text-center text-xs text-gray-400" id="server-ip-display">203.0.113.1</div>
+                        
+                        <!-- Ports -->
+                        <div class="mt-4 space-y-2 px-2">
+                            <div class="port-door h-6 bg-slate-600 rounded border border-slate-500 flex items-center justify-center text-xs transition-all duration-300" data-port="80">
+                                <span class="opacity-50">80</span>
+                            </div>
+                            <div class="port-door h-6 bg-slate-600 rounded border border-slate-500 flex items-center justify-center text-xs transition-all duration-300" data-port="443">
+                                <span class="opacity-50">443</span>
+                            </div>
+                            <div class="port-door h-6 bg-slate-600 rounded border border-slate-500 flex items-center justify-center text-xs transition-all duration-300" data-port="21">
+                                <span class="opacity-50">21</span>
+                            </div>
+                            <div class="port-door h-6 bg-slate-600 rounded border border-slate-500 flex items-center justify-center text-xs transition-all duration-300" data-port="22">
+                                <span class="opacity-50">22</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Clients -->
+                    <div class="absolute left-4 top-1/2 transform -translate-y-1/2 space-y-4">
+                        <div class="client-device bg-slate-800 p-2 rounded-lg border border-slate-600 w-20 text-center cursor-pointer hover:border-orange-400 transition-all" onclick="sendToPort(80)">
+                            <div class="text-xl">🌍</div>
+                            <div class="text-xs">Browser</div>
+                        </div>
+                        <div class="client-device bg-slate-800 p-2 rounded-lg border border-slate-600 w-20 text-center cursor-pointer hover:border-green-400 transition-all" onclick="sendToPort(443)">
+                            <div class="text-xl">🔐</div>
+                            <div class="text-xs">Secure</div>
+                        </div>
+                    </div>
+                    
+                    <div class="absolute right-4 top-1/2 transform -translate-y-1/2 space-y-4">
+                        <div class="client-device bg-slate-800 p-2 rounded-lg border border-slate-600 w-20 text-center cursor-pointer hover:border-blue-400 transition-all" onclick="sendToPort(21)">
+                            <div class="text-xl">📂</div>
+                            <div class="text-xs">FTP</div>
+                        </div>
+                        <div class="client-device bg-slate-800 p-2 rounded-lg border border-slate-600 w-20 text-center cursor-pointer hover:border-purple-400 transition-all" onclick="sendToPort(22)">
+                            <div class="text-xl">🖥️</div>
+                            <div class="text-xs">SSH</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Connection Lines -->
+                    <svg class="absolute inset-0 w-full h-full pointer-events-none">
+                        <line id="line-80" x1="15%" y1="35%" x2="42%" y2="35%" stroke="#f97316" stroke-width="2" stroke-dasharray="5,5" opacity="0" />
+                        <line id="line-443" x1="15%" y1="55%" x2="42%" y2="45%" stroke="#22c55e" stroke-width="2" stroke-dasharray="5,5" opacity="0" />
+                        <line id="line-21" x1="85%" y1="35%" x2="58%" y2="55%" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5,5" opacity="0" />
+                        <line id="line-22" x1="85%" y1="55%" x2="58%" y2="65%" stroke="#a855f7" stroke-width="2" stroke-dasharray="5,5" opacity="0" />
+                    </svg>
+                    
+                    <!-- Data Packet -->
+                    <div id="port-packet" class="absolute w-4 h-4 bg-orange-400 rounded-full shadow-lg hidden" style="box-shadow: 0 0 10px currentColor;"></div>
+                </div>
+                
+                <div class="mt-4 p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                    <p class="text-sm text-gray-300" id="port-explanation">
+                        کلیک لەسەر کلیێنتەکان بکە بۆ بینینی چۆنیەتی پەیوەندی بە پۆرتە جیاوازەکانەوە.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DNS Section -->
+    <section id="section-dns" class="max-w-6xl mx-auto px-4 pb-20 hidden">
+        <div class="glass-panel rounded-3xl p-8 mb-8">
+            <h2 class="text-3xl font-bold mb-4 text-green-400">سیستەمی ناوی دۆمەین (DNS)</h2>
+            <p class="text-gray-300 text-lg mb-6">
+                DNS وەک فەرهەنگی تەلەفۆنی ئینتەرنێتە. ناوی دۆمەین (wek google.com) وەردەگرێت و دەیکاتە IP Address (wek 142.250.80.46).
+            </p>
+            
+            <div class="grid md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-slate-800/50 rounded-xl p-4 text-center border border-slate-700">
+                    <div class="text-3xl mb-2">👤</div>
+                    <div class="font-bold text-green-400">بەکارهێنەر</div>
+                    <div class="text-xs text-gray-400">داوای google.com دەکات</div>
+                </div>
+                <div class="bg-slate-800/50 rounded-xl p-4 text-center border border-slate-700">
+                    <div class="text-3xl mb-2">🔄</div>
+                    <div class="font-bold text-blue-400">Recursive DNS</div>
+                    <div class="text-xs text-gray-400">گەڕان بۆ وەڵام</div>
+                </div>
+                <div class="bg-slate-800/50 rounded-xl p-4 text-center border border-slate-700">
+                    <div class="text-3xl mb-2">📚</div>
+                    <div class="font-bold text-purple-400">Root/TLD/Auth</div>
+                    <div class="text-xs text-gray-400">سێرڤەری ڕەسەن</div>
+                </div>
+                <div class="bg-slate-800/50 rounded-xl p-4 text-center border border-slate-700">
+                    <div class="text-3xl mb-2">🎯</div>
+                    <div class="font-bold text-orange-400">وەڵام</div>
+                    <div class="text-xs text-gray-400">IP Address دەگەڕێتەوە</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DNS Animation -->
+        <div class="glass-panel rounded-3xl p-8">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <h3 class="text-2xl font-bold text-green-400">ئەنیمەیشنی پرۆسەی DNS Resolution</h3>
+                <div class="flex gap-2">
+                    <input type="text" id="domain-input" value="example.com" class="bg-slate-800 border border-slate-600 rounded-lg px-4 py-2 text-right focus:border-green-400 focus:outline-none" placeholder="ناوی دۆمەین بنووسە">
+                    <button onclick="startDNSAnimation()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-bold transition-all hover:scale-105">
+                        دەستپێکردن
+                    </button>
+                </div>
+            </div>
+            
+            <div class="relative h-[500px] bg-slate-900/50 rounded-2xl border border-slate-700 overflow-hidden" id="dns-animation">
+                <!-- User -->
+                <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 bg-slate-800 rounded-2xl p-4 border-2 border-green-500 w-32 text-center z-20">
+                    <div class="text-3xl mb-2">👤</div>
+                    <div class="text-sm font-bold">بەکارهێنەر</div>
+                    <div class="text-xs text-gray-400 mt-1" id="user-domain">example.com</div>
+                </div>
+                
+                <!-- Recursive Resolver -->
+                <div class="absolute bottom-40 left-1/2 transform -translate-x-1/2 bg-blue-900/50 rounded-2xl p-4 border-2 border-blue-500 w-36 text-center z-20">
+                    <div class="text-3xl mb-2">🔄</div>
+                    <div class="text-sm font-bold text-blue-400">Resolver</div>
+                    <div class="text-xs text-gray-400">8.8.8.8</div>
+                </div>
+                
+                <!-- Root Server -->
+                <div class="absolute top-20 left-[15%] bg-purple-900/50 rounded-2xl p-3 border-2 border-purple-500 w-28 text-center z-20 floating">
+                    <div class="text-2xl mb-1">🌳</div>
+                    <div class="text-xs font-bold text-purple-400">Root Server</div>
+                    <div class="text-xs text-gray-400">.</div>
+                </div>
+                
+                <!-- TLD Server -->
+                <div class="absolute top-20 left-[50%] transform -translate-x-1/2 bg-purple-900/50 rounded-2xl p-3 border-2 border-purple-500 w-28 text-center z-20 floating" style="animation-delay: 0.5s">
+                    <div class="text-2xl mb-1">📖</div>
+                    <div class="text-xs font-bold text-purple-400">TLD Server</div>
+                    <div class="text-xs text-gray-400">.com</div>
+                </div>
+                
+                <!-- Authoritative Server -->
+                <div class="absolute top-20 right-[15%] bg-orange-900/50 rounded-2xl p-3 border-2 border-orange-500 w-28 text-center z-20 floating" style="animation-delay: 1s">
+                    <div class="text-2xl mb-1">📋</div>
+                    <div class="text-xs font-bold text-orange-400">Authoritative</div>
+                    <div class="text-xs text-gray-400">example.com</div>
+                </div>
+                
+                <!-- Connection Lines -->
+                <svg class="absolute inset-0 w-full h-full pointer-events-none z-10">
+                    <!-- User to Resolver -->
+                    <line x1="50%" y1="85%" x2="50%" y2="55%" stroke="#334155" stroke-width="2" id="path-user-resolver" />
+                    
+                    <!-- Resolver to Root -->
+                    <line x1="50%" y1="45%" x2="20%" y2="30%" stroke="#334155" stroke-width="2" id="path-resolver-root" />
+                    
+                    <!-- Resolver to TLD -->
+                    <line x1="50%" y1="45%" x2="50%" y2="30%" stroke="#334155" stroke-width="2" id="path-resolver-tld" />
+                    
+                    <!-- Resolver to Auth -->
+                    <line x1="50%" y1="45%" x2="80%" y2="30%" stroke="#334155" stroke-width="2" id="path-resolver-auth" />
+                </svg>
+                
+                <!-- Query Packet -->
+                <div id="dns-packet" class="absolute w-6 h-6 bg-green-400 rounded-full shadow-lg hidden z-30" style="box-shadow: 0 0 20px rgba(74, 222, 128, 0.8);">
+                    <div class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-green-500 text-black text-xs px-2 py-1 rounded whitespace-nowrap font-bold">
+                        Query
+                    </div>
+                </div>
+                
+                <!-- Response Packet -->
+                <div id="dns-response" class="absolute w-6 h-6 bg-orange-400 rounded-full shadow-lg hidden z-30" style="box-shadow: 0 0 20px rgba(251, 146, 60, 0.8);">
+                    <div class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-orange-500 text-black text-xs px-2 py-1 rounded whitespace-nowrap font-bold">
+                        <span id="resolved-ip">93.184.216.34</span>
+                    </div>
+                </div>
+                
+                <!-- Step Indicator -->
+                <div class="absolute top-4 left-4 bg-slate-800/90 rounded-lg px-4 py-2 border border-slate-600 z-30">
+                    <div class="text-sm text-gray-400">قۆناغ:</div>
+                    <div class="text-lg font-bold text-green-400" id="dns-step">چاوەڕێ...</div>
+                </div>
+                
+                <!-- Cache Display -->
+                <div class="absolute top-4 right-4 bg-slate-800/90 rounded-lg px-4 py-2 border border-slate-600 z-30 max-w-xs">
+                    <div class="text-sm text-gray-400 mb-1">کاشی Resolver:</div>
+                    <div id="cache-contents" class="text-xs font-mono space-y-1">
+                        <div class="text-gray-600">(بەتاڵە)</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6 grid md:grid-cols-2 gap-4">
+                <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                    <h4 class="font-bold text-green-400 mb-2">چی ڕوو دەدات؟</h4>
+                    <ul class="text-sm text-gray-300 space-y-2 list-disc list-inside" id="dns-explanation">
+                        <li>بەکارهێنەر داوای ناوی دۆمەین دەکات</li>
+                        <li>ئەگەر لە کاشدا نەبێت، Resolver پەیوەندی بە Root Serverەوە دەکات</li>
+                        <li>Root Server ڕێنمایی بۆ TLD Server (.com) دەدات</li>
+                        <li>TLD Server ڕێنمایی بۆ سێرڤەری ڕەسەنی دۆمەینەکە دەدات</li>
+                        <li>سێرڤەری ڕەسەن IP Address دەنێرێتەوە</li>
+                        <li>Resolver IPەکە کاش دەکات و دەینێرێت بۆ بەکارهێنەر</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                    <h4 class="font-bold text-orange-400 mb-2">جۆری ڕیکۆردەکان:</h4>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between border-b border-slate-700 pb-1">
+                            <span class="text-cyan-400">A Record</span>
+                            <span class="text-gray-400">IPv4 Address</span>
+                        </div>
+                        <div class="flex justify-between border-b border-slate-700 pb-1">
+                            <span class="text-cyan-400">AAAA Record</span>
+                            <span class="text-gray-400">IPv6 Address</span>
+                        </div>
+                        <div class="flex justify-between border-b border-slate-700 pb-1">
+                            <span class="text-cyan-400">CNAME</span>
+                            <span class="text-gray-400">ناوی جێگرەوە</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-cyan-400">MX Record</span>
+                            <span class="text-gray-400">پۆستی ئەلەکترۆنی</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Tab Navigation
+        function showSection(section) {
+            // Hide all sections
+            document.getElementById('section-ip').classList.add('hidden');
+            document.getElementById('section-port').classList.add('hidden');
+            document.getElementById('section-dns').classList.add('hidden');
+            
+            // Remove active class from all tabs
+            document.getElementById('tab-ip').classList.remove('tab-active');
+            document.getElementById('tab-port').classList.remove('tab-active');
+            document.getElementById('tab-dns').classList.remove('tab-active');
+            
+            // Show selected section
+            document.getElementById('section-' + section).classList.remove('hidden');
+            document.getElementById('tab-' + section).classList.add('tab-active');
+        }
+
+        // IP Visualization
+        function updateIPVisualization() {
+            const ip1 = parseInt(document.getElementById('ip1').value) || 0;
+            const ip2 = parseInt(document.getElementById('ip2').value) || 0;
+            const ip3 = parseInt(document.getElementById('ip3').value) || 0;
+            const ip4 = parseInt(document.getElementById('ip4').value) || 0;
+            const subnet = parseInt(document.getElementById('subnet').value) || 24;
+            
+            const ip = [ip1, ip2, ip3, ip4];
+            const binaryIP = ip.map(octet => octet.toString(2).padStart(8, '0'));
+            const mask = Array(32).fill(0).map((_, i) => i < subnet ? 1 : 0);
+            const maskOctets = [0,1,2,3].map(i => parseInt(mask.slice(i*8, (i+1)*8).join(''), 2));
+            
+            // Calculate network address
+            const network = ip.map((octet, i) => octet & maskOctets[i]);
+            const broadcast = ip.map((octet, i) => octet | (255 - maskOctets[i]));
+            
+            // Display binary
+            const binaryDiv = document.getElementById('binary-display');
+            binaryDiv.innerHTML = '';
+            
+            binaryIP.forEach((bin, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex gap-1 mb-1';
+                
+                bin.split('').forEach((bit, bitIdx) => {
+                    const globalIdx = idx * 8 + bitIdx;
+                    const bitDiv = document.createElement('div');
+                    bitDiv.className = `bit ${globalIdx < subnet ? 'bit-1' : 'bit-0'}`;
+                    bitDiv.textContent = bit;
+                    row.appendChild(bitDiv);
+                });
+                
+                binaryDiv.appendChild(row);
+            });
+            
+            // Show results
+            document.getElementById('ip-result').classList.remove('hidden');
+            document.getElementById('network-addr').textContent = network.join('.');
+            document.getElementById('broadcast-addr').textContent = broadcast.join('.');
+            
+            // Update router IP in animation
+            document.getElementById('router-ip').textContent = network[0] + '.' + network[1] + '.' + network[2] + '.1';
+        }
+
+        // IP Packet Animation
+        function animatePacket(type) {
+            const packet = document.getElementById('ip-packet');
+            const container = document.getElementById('ip-animation-container');
+            const devices = document.querySelectorAll('.device-node');
+            
+            packet.classList.remove('hidden');
+            
+            if (type === 'local') {
+                // Animate from device 1 to device 2
+                packet.style.left = '20%';
+                packet.style.top = '80%';
+                document.getElementById('packet-src').textContent = '192.168.1.10';
+                document.getElementById('packet-dst').textContent = '192.168.1.20';
+                
+                setTimeout(() => {
+                    packet.style.transition = 'all 1s ease-in-out';
+                    packet.style.left = '50%';
+                    packet.style.top = '20%';
+                    
+                    setTimeout(() => {
+                        packet.style.left = '50%';
+                        packet.style.top = '80%';
+                        
+                        setTimeout(() => {
+                            packet.classList.add('hidden');
+                            packet.style.transition = '';
+                        }, 1000);
+                    }, 1000);
+                }, 100);
+            } else {
+                // External - go to router then "internet"
+                packet.style.left = '50%';
+                packet.style.top = '80%';
+                document.getElementById('packet-src').textContent = '192.168.1.10';
+                document.getElementById('packet-dst').textContent = '8.8.8.8';
+                
+                setTimeout(() => {
+                    packet.style.transition = 'all 1s ease-in-out';
+                    packet.style.left = '50%';
+                    packet.style.top = '20%';
+                    
+                    setTimeout(() => {
+                        packet.style.left = '50%';
+                        packet.style.top = '0%';
+                        packet.style.opacity = '0';
+                        
+                        setTimeout(() => {
+                            packet.classList.add('hidden');
+                            packet.style.transition = '';
+                            packet.style.opacity = '1';
+                        }, 1000);
+                    }, 1000);
+                }, 100);
+            }
+        }
+
+        // Port Visualization
+        function highlightPort(port) {
+            // Reset all ports
+            document.querySelectorAll('.port-door').forEach(door => {
+                door.classList.remove('bg-orange-500', 'bg-green-500', 'bg-blue-500', 'bg-purple-500', 'scale-110');
+                door.classList.add('bg-slate-600');
+            });
+            
+            // Highlight selected port
+            const portDoor = document.querySelector(`.port-door[data-port="${port}"]`);
+            if (portDoor) {
+                const colors = {
+                    80: 'bg-orange-500',
+                    443: 'bg-green-500',
+                    21: 'bg-blue-500',
+                    22: 'bg-purple-500'
+                };
+                portDoor.classList.remove('bg-slate-600');
+                portDoor.classList.add(colors[port], 'scale-110');
+            }
+            
+            sendToPort(port);
+        }
+
+        function sendToPort(port) {
+            const packet = document.getElementById('port-packet');
+            const line = document.getElementById(`line-${port}`);
+            const explanations = {
+                80: "HTTP: پەیوەندی ئاسایی وێب، پۆرت 80 بەکاردێت بۆ وێبگەڕی بێ پاراستن.",
+                443: "HTTPS: پەیوەندی پارێزراوی وێب، پۆرت 443 بەکاردێت بۆ SSL/TLS.",
+                21: "FTP: پرۆتۆکۆڵی گواستنەوەی فایل، پۆرت 21 بۆ فەرمانەکان.",
+                22: "SSH: پرۆتۆکۆڵی پارێزراو بۆ کۆنترۆڵی دوورەوە لە سێرڤەر."
+            };
+            
+            document.getElementById('port-explanation').textContent = explanations[port];
+            
+            // Animate line
+            line.style.opacity = '1';
+            line.style.animation = 'dash 1s linear infinite';
+            
+            // Animate packet based on port
+            const positions = {
+                80: { left: '15%', top: '35%' },
+                443: { left: '15%', top: '55%' },
+                21: { left: '85%', top: '35%' },
+                22: { left: '85%', top: '55%' }
+            };
+            
+            packet.classList.remove('hidden');
+            packet.style.left = positions[port].left;
+            packet.style.top = positions[port].top;
+            packet.style.backgroundColor = {
+                80: '#f97316',
+                443: '#22c55e',
+                21: '#3b82f6',
+                22: '#a855f7'
+            }[port];
+            
+            setTimeout(() => {
+                packet.style.transition = 'all 0.8s ease-in-out';
+                packet.style.left = '50%';
+                packet.style.top = {
+                    80: '35%',
+                    443: '45%',
+                    21: '55%',
+                    22: '65%'
+                }[port];
+                
+                setTimeout(() => {
+                    packet.classList.add('hidden');
+                    packet.style.transition = '';
+                    line.style.opacity = '0';
+                    line.style.animation = '';
+                }, 800);
+            }, 100);
+        }
+
+        // DNS Animation
+        let dnsCache = [];
+        
+        async function startDNSAnimation() {
+            const domain = document.getElementById('domain-input').value || 'example.com';
+            document.getElementById('user-domain').textContent = domain;
+            
+            const packet = document.getElementById('dns-packet');
+            const response = document.getElementById('dns-response');
+            const step = document.getElementById('dns-step');
+            
+            // Check cache first
+            if (dnsCache.includes(domain)) {
+                step.textContent = 'لە کاش دۆزرایەوە!';
+                packet.classList.remove('hidden');
+                packet.style.left = '50%';
+                packet.style.bottom = '8%';
+                
+                setTimeout(() => {
+                    packet.style.transition = 'all 0.5s';
+                    packet.style.bottom = '40%';
+                    
+                    setTimeout(() => {
+                        packet.classList.add('hidden');
+                        showResponse('50%', '40%', '50%', '8%');
+                    }, 500);
+                }, 100);
+                return;
+            }
+            
+            // Step 1: User to Resolver
+            step.textContent = '1. پرسیار بۆ Resolver';
+            packet.classList.remove('hidden');
+            packet.style.left = '50%';
+            packet.style.bottom = '8%';
+            packet.style.transition = 'all 0.8s ease-in-out';
+            
+            await sleep(100);
+            packet.style.bottom = '40%';
+            
+            await sleep(800);
+            
+            // Step 2: Resolver to Root
+            step.textContent = '2. پرسیار بۆ Root Server';
+            const pathRoot = document.getElementById('path-resolver-root');
+            pathRoot.setAttribute('stroke', '#a855f7');
+            pathRoot.setAttribute('stroke-width', '3');
+            
+            packet.style.left = '20%';
+            packet.style.bottom = '70%';
+            
+            await sleep(800);
+            
+            // Step 3: Root to Resolver (referral)
+            step.textContent = '3. ڕێنمایی بۆ TLD';
+            packet.style.left = '50%';
+            packet.style.bottom = '40%';
+            
+            await sleep(800);
+            
+            // Step 4: Resolver to TLD
+            step.textContent = '4. پرسیار بۆ TLD Server';
+            const pathTld = document.getElementById('path-resolver-tld');
+            pathTld.setAttribute('stroke', '#a855f7');
+            pathTld.setAttribute('stroke-width', '3');
+            
+            packet.style.left = '50%';
+            packet.style.bottom = '70%';
+            
+            await sleep(800);
+            
+            // Step 5: TLD to Resolver (referral)
+            step.textContent = '5. ڕێنمایی بۆ Auth Server';
+            packet.style.left = '50%';
+            packet.style.bottom = '40%';
+            
+            await sleep(800);
+            
+            // Step 6: Resolver to Authoritative
+            step.textContent = '6. پرسیار بۆ سێرڤەری ڕەسەن';
+            const pathAuth = document.getElementById('path-resolver-auth');
+            pathAuth.setAttribute('stroke', '#f97316');
+            pathAuth.setAttribute('stroke-width', '3');
+            
+            packet.style.left = '80%';
+            packet.style.bottom = '70%';
+            
+            await sleep(800);
+            
+            // Step 7: Get IP and return
+            step.textContent = '7. وەرگرتنی IP';
+            packet.classList.add('hidden');
+            
+            // Generate fake IP based on domain
+            const fakeIP = generateIPFromDomain(domain);
+            document.getElementById('resolved-ip').textContent = fakeIP;
+            
+            // Show response packet returning
+            showResponse('80%', '70%', '50%', '40%', () => {
+                // Add to cache
+                if (!dnsCache.includes(domain)) {
+                    dnsCache.push(domain);
+                    updateCacheDisplay();
+                }
+                
+                // Final step: Resolver to User
+                setTimeout(() => {
+                    step.textContent = '8. ناردنی وەڵام';
+                    showResponse('50%', '40%', '50%', '8%');
+                    
+                    // Reset lines
+                    setTimeout(() => {
+                        ['path-resolver-root', 'path-resolver-tld', 'path-resolver-auth'].forEach(id => {
+                            const line = document.getElementById(id);
+                            line.setAttribute('stroke', '#334155');
+                            line.setAttribute('stroke-width', '2');
+                        });
+                        step.textContent = 'تەواو!';
+                    }, 1000);
+                }, 500);
+            });
+        }
+        
+        function showResponse(startLeft, startBottom, endLeft, endBottom, callback) {
+            const response = document.getElementById('dns-response');
+            response.classList.remove('hidden');
+            response.style.left = startLeft;
+            response.style.bottom = startBottom;
+            response.style.transition = 'all 0.8s ease-in-out';
+            
+            setTimeout(() => {
+                response.style.left = endLeft;
+                response.style.bottom = endBottom;
+                
+                setTimeout(() => {
+                    response.classList.add('hidden');
+                    response.style.transition = '';
+                    if (callback) callback();
+                }, 800);
+            }, 100);
+        }
+        
+        function generateIPFromDomain(domain) {
+            let hash = 0;
+            for (let i = 0; i < domain.length; i++) {
+                hash = ((hash << 5) - hash) + domain.charCodeAt(i);
+                hash = hash & hash;
+            }
+            const octets = [
+                (Math.abs(hash) % 256),
+                (Math.abs(hash >> 8) % 256),
+                (Math.abs(hash >> 16) % 256),
+                (Math.abs(hash >> 24) % 256)
+            ];
+            return octets.join('.');
+        }
+        
+        function updateCacheDisplay() {
+            const cacheDiv = document.getElementById('cache-contents');
+            if (dnsCache.length === 0) {
+                cacheDiv.innerHTML = '<div class="text-gray-600">(بەتاڵە)</div>';
+            } else {
+                cacheDiv.innerHTML = dnsCache.map(d => `
+                    <div class="flex justify-between text-green-400">
+                        <span>${d}</span>
+                        <span class="text-gray-400">${generateIPFromDomain(d)}</span>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Initialize
+        updateIPVisualization();
+    </script>
+</body>
+</html>
